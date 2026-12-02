@@ -812,7 +812,35 @@ function dutyHTML(){
     h += `<tr class="${ds in DUTY.pending?'chg':''}"><td>${md(ds)}${hs?`<div style="color:var(--red);font-size:12px">${esc(hs)}</div>`:''}</td>
       <td><select onchange="setPending('${ds}',this.value);render()">${dutyOptions(p)}</select></td><td class="w">${warn.join('；')}</td></tr>`;
   }
-  return h+'</table><p class="hint">黃底＝改了還沒存。姚東妍等不在輪班名單的人，可以從選單的「特殊狀況代班」選。</p></div>';
+  return h+'</table><p class="hint">黃底＝改了還沒存。不在輪班名單的人，可以從選單的「特殊狀況代班」選。</p></div>'+compLogHTML();
+}
+/* ---------- 補休紀錄 ---------- */
+function compLogHTML(){
+  const m = mergedDuty(), t = todayStr();
+  const people = [...new Set([...S.dutyStaff, ...Object.values(m), ...S.leaves.filter(l=>l.假別==='補休').map(l=>l.人員)])].filter(Boolean);
+  if(!people.length) return '';
+  if(!people.includes(DUTY.logP)) DUTY.logP = people.includes(fPerson()) ? fPerson() : people[0];
+  const p = DUTY.logP;
+  const rows = [];
+  Object.keys(m).filter(d=>m[d]===p).forEach(d=>rows.push({d, k:'get', txt:'值假日業績班', h:DUTY_HOURS, wait:d>t}));
+  S.leaves.filter(l=>l.人員===p && l.假別==='補休').forEach(l=>rows.push({d:l.開始日, k:'use', id:l.id,
+    txt:'補休'+(l.結束日&&l.結束日!==l.開始日?'（到 '+md(l.結束日)+'）':'')+(l.備註?'　'+esc(l.備註):''), h:leaveHours(l), wait:l.開始日>t}));
+  rows.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.k==='get'?-1:1));
+  let bal = 0;
+  rows.forEach(r=>{ if(r.k==='get'){ if(!r.wait) bal+=r.h; } else bal-=r.h; r.bal=Math.round(bal*10)/10; });
+  const b = compBalance(p);
+  let h = `<div class="panel"><div class="dbar"><h3>🧾 補休紀錄</h3>
+    <select onchange="DUTY.logP=this.value;render()" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px">${people.map(x=>`<option ${x===p?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <button class="btn" onclick="openLeave(null,null,{人員:DUTY.logP,假別:'補休'})">＋ 登記補休</button></div>
+    <div class="cnt"><div>已獲得<b>${b.earned}</b>小時</div><div>已用<b>${b.used}</b>小時</div><div>剩餘<b style="color:${b.left<0?'var(--red)':'#1f7a8c'}">${b.left}</b>小時（約 ${Math.round(b.left/DAY_HOURS*10)/10} 天）</div></div>`;
+  if(!rows.length) return h+'<div class="empty">還沒有補休紀錄</div></div>';
+  h += '<table class="dtable"><colgroup><col style="width:130px"><col><col style="width:70px"><col style="width:60px"></colgroup><tr><th>日期</th><th>項目</th><th style="white-space:nowrap">增減</th><th style="white-space:nowrap">結餘</th></tr>';
+  for(const r of rows.slice().reverse()){
+    const amt = r.k==='get' ? `<span style="color:#1f7a8c">＋${r.h}</span>` : `<span style="color:var(--red)">－${r.h}</span>`;
+    const note = r.wait ? (r.k==='get' ? '<span class="w">　還沒值，不算</span>' : '<span style="color:var(--sub);font-size:12px">　已登記，還沒到</span>') : '';
+    h += `<tr ${r.id?`style="cursor:pointer" onclick="openLeave('${r.id}')"`:''}><td>${md(r.d)}</td><td>${r.txt}${note}</td><td style="white-space:nowrap">${amt}</td><td>${r.wait&&r.k==='get'?'<span style="color:var(--sub)">—</span>':'<b>'+r.bal+'</b>'}</td></tr>`;
+  }
+  return h+`</table><p class="hint">單位：小時。值一次假日業績班＋${DUTY_HOURS} 小時，值完才算；登記「補休」就會扣。點補休那一行可以修改。</p></div>`;
 }
 async function savePendingDuty(){
   const changes = Object.entries(DUTY.pending).map(([日期,人員])=>({日期,人員}));
