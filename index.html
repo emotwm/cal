@@ -758,7 +758,7 @@ function statTable(from,to){
 }
 function compTable(mf,mt){
   const m = mergedDuty(), f = fPerson();
-  let people = [...new Set([...S.dutyStaff, ...Object.values(m), ...S.leaves.filter(l=>l.假別==='補休').map(l=>l.人員)])];
+  let people = [...new Set([...S.dutyStaff, ...Object.values(m), ...S.leaves.filter(l=>l.假別==='補休').map(l=>l.人員)])].filter(p=>S.staff.includes(p));
   if(f) people = people.filter(p=>p===f);
   if(!people.length) return '<div class="empty">沒有資料</div>';
   const cnt = (p,a,b)=>Object.keys(m).filter(d=>d>=a&&d<=b&&m[d]===p).length;
@@ -794,7 +794,7 @@ function dutyHTML(){
   const mf=ymd(new Date(S.y,S.m,1)), mt=ymd(new Date(S.y,S.m+1,0));
   const days = eachDay(mf,mt).filter(ds=>isOffDay(ds)||dutyVal(ds));
   const n = Object.keys(DUTY.pending).length, m = mergedDuty();
-  const people = [...new Set([...S.dutyStaff, ...Object.values(m)])];
+  const people = [...new Set([...S.dutyStaff, ...Object.values(m)])].filter(p=>S.staff.includes(p));
   const count = (p,a,b)=>Object.keys(m).filter(d=>d>=a&&d<=b&&m[d]===p).length;
   const unassigned = days.filter(ds=>isOffDay(ds) && !dutyVal(ds)).length;
   let h = `<div class="panel"><div class="dbar"><h3>${S.y} 年 ${S.m+1} 月假日業績輪班</h3>
@@ -818,7 +818,7 @@ function dutyHTML(){
 /* ---------- 補休紀錄 ---------- */
 function compLogHTML(){
   const m = mergedDuty(), t = todayStr();
-  const people = [...new Set([...S.dutyStaff, ...Object.values(m), ...S.leaves.filter(l=>l.假別==='補休').map(l=>l.人員)])].filter(Boolean);
+  const people = [...new Set([...S.dutyStaff, ...Object.values(m), ...S.leaves.filter(l=>l.假別==='補休').map(l=>l.人員)])].filter(p=>p && S.staff.includes(p));
   if(!people.length) return '';
   if(!people.includes(DUTY.logP)) DUTY.logP = people.includes(fPerson()) ? fPerson() : people[0];
   const p = DUTY.logP;
